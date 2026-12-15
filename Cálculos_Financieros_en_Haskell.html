@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Suma exacta de pagos pendientes — Subset Sum perezoso en Haskell</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Figure style) */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #1b8a6b;
+      --positive-bg: #eef7f4;
+      --warning: #b45309;
+      --focus: #1f5fa8;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+      --story-tint-soft: #fdf2ec;
+      --compare-tint-soft: #eef4fb;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --ink-rule-heavy: 2px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --outline-border: 1px solid var(--outline);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.35rem + 3.4vw, 3.6rem);
+      --headline-size: clamp(1.65rem, 1.15rem + 1.8vw, 2.3rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.55vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1040px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Article measure */
+    .prose-col {
+      max-width: 65ch;
+    }
+
+    .wide-block {
+      width: 100%;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .article-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .article-title {
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      max-width: 24ch;
+    }
+
+    .article-deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.15rem, 1.02rem + 0.5vw, 1.375rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 58ch;
+      margin: var(--space-md) 0 var(--space-lg);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      padding: var(--space-sm) 0;
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Table of contents bar (inline scan strip) */
+    .toc-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .toc-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-decoration: none;
+      border-radius: var(--rounded-full);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .toc-link:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Ink-ruled Stat Blocks */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-value {
+      font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+    .stat-delta.story { color: var(--tertiary); }
+    .stat-delta.compare { color: var(--secondary); }
+    .stat-delta.positive { color: var(--positive); }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+      overflow: hidden;
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar.compare > span {
+      background: var(--data-2);
+    }
+
+    /* Sections */
+    .article-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-xl);
+      border-top: var(--hairline);
+    }
+
+    .section-head {
+      max-width: 65ch;
+    }
+
+    .section-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: var(--space-xs);
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+    }
+
+    .subhead {
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      margin-top: var(--space-md);
+      margin-bottom: var(--space-xs);
+    }
+
+    p {
+      margin: 0 0 var(--space-md);
+    }
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+
+    code.inline {
+      font-family: var(--font-label);
+      font-size: 0.88em;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      padding: 0.1em 0.35em;
+      border-radius: var(--rounded);
+    }
+
+    /* Figure tables */
+    .figure-frame {
+      margin: var(--space-sm) 0;
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+
+    .chart-sub, .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .chart-sub {
+      margin-top: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .source {
+      margin-top: var(--space-xs);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table.figure-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-body);
+    }
+
+    table.figure-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+    }
+
+    table.figure-table th.num,
+    table.figure-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      padding-right: 0;
+      padding-left: var(--space-sm);
+    }
+
+    table.figure-table td {
+      padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+    }
+
+    table.figure-table tr.total-row td {
+      border-top: var(--ink-rule);
+      border-bottom: var(--ink-rule-heavy);
+      font-weight: 600;
+    }
+
+    .mini-bar-track {
+      width: 100%;
+      min-width: 90px;
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+    }
+    .mini-bar-fill {
+      height: 100%;
+      background: var(--data-1);
+    }
+
+    .mono-tag {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--rounded-full);
+    }
+
+    /* Code blocks */
+    .code-panel {
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--on-surface);
+      padding: var(--space-md) var(--space-lg);
+      overflow-x: auto;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-sm);
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    pre.haskell-code {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      tab-size: 2;
+      white-space: pre;
+    }
+
+    .tok-kw { color: var(--secondary); font-weight: 500; }
+    .tok-type { color: var(--tertiary); font-weight: 500; }
+    .tok-cmt { color: var(--on-surface-variant); font-style: italic; }
+    .tok-str { color: var(--positive); }
+
+    /* Interactive Recursion Stepper */
+    .aside-panel {
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      border-top: var(--ink-rule);
+    }
+
+    .stepper-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--on-surface-variant);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--outline-border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .btn-secondary[aria-pressed="true"],
+    .btn-chip.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-chip:hover {
+      background: var(--surface-container-high);
+      border-color: var(--on-surface);
+    }
+
+    .recursion-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    .branch-col {
+      background: var(--background);
+      border: var(--hairline);
+      padding: var(--space-md);
+    }
+    .branch-col.branch-with {
+      border-top: 2px solid var(--data-1);
+    }
+    .branch-col.branch-without {
+      border-top: 2px solid var(--data-2);
+    }
+
+    .branch-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: var(--space-sm);
+    }
+    .branch-without .branch-title { color: var(--secondary); }
+    .branch-with .branch-title { color: var(--tertiary); }
+
+    .subset-pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .subset-mini {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      padding: 0.2rem 0.45rem;
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+    }
+    .subset-mini.is-with {
+      background: var(--story-tint-soft);
+      color: var(--tertiary);
+    }
+    .subset-mini.is-without {
+      background: var(--compare-tint-soft);
+      color: var(--secondary);
+    }
+
+    /* Two-column technical breakdown */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .editorial-note {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+    }
+
+    .editorial-note h3 {
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Collapsible full code */
+    details.source-details {
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+      padding: var(--space-sm) 0;
+    }
+    details.source-details summary {
+      cursor: pointer;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+    }
+    details.source-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    /* Charts (Figure SVG styling) */
+    .chart-wrap {
+      width: 100%;
+      min-height: 300px;
+      position: relative;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .series-context { stroke: var(--data-context); stroke-width: var(--context-stroke); fill: none; }
+    .series-compare { stroke: var(--data-2); stroke-width: var(--compare-stroke); fill: none; }
+    .series-story { stroke: var(--data-1); stroke-width: var(--story-stroke); fill: none; stroke-linejoin: round; }
+    .series-story-end { fill: var(--data-1); }
+    .series-compare-end { fill: var(--data-2); }
+    .label-story { fill: var(--tertiary); font-family: var(--font-label); font-weight: 500; font-size: 12px; }
+    .label-compare { fill: var(--secondary); font-family: var(--font-label); font-weight: 500; font-size: 12px; }
+    .gridline { stroke: var(--outline-variant); stroke-width: 1; stroke-dasharray: var(--grid-dash); }
+    .baseline { stroke: var(--on-surface); stroke-width: 1; }
+    .axis-tick { font-family: var(--font-label); font-size: 11px; fill: var(--on-surface-variant); }
+
+    .chart-draw-anim {
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200;
+      transition: stroke-dashoffset var(--dur-long) var(--ease-out);
+    }
+    .chart-draw-anim.is-visible {
+      stroke-dashoffset: 0;
+    }
+
+    .chart-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .chart-callout-box {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      background: var(--surface-container-low);
+      border-left: 2px solid var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      margin-top: var(--space-sm);
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Interactive Simulator Section */
+    .simulator-shell {
+      background: var(--surface-container-low);
+      border-top: var(--ink-rule-heavy);
+      border-bottom: var(--ink-rule);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .sim-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      flex: 1 1 220px;
+      max-width: 320px;
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .field-input {
+      height: 44px;
+      padding: 0 var(--space-md);
+      font-family: var(--font-label);
+      font-size: 1.0625rem;
+      font-weight: 500;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      width: 100%;
+    }
+    .field-input:focus {
+      border-color: var(--on-surface);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .sim-error-msg {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--error);
+      min-height: 1.2em;
+    }
+
+    .sim-result-banner {
+      background: var(--background);
+      border-top: 3px solid var(--on-surface);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .sim-result-banner.is-found {
+      border-top-color: var(--data-2);
+    }
+    .sim-result-banner.is-nothing {
+      border-top-color: var(--data-1);
+    }
+
+    .haskell-output-line {
+      font-family: var(--font-label);
+      font-size: 0.95rem;
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .gastos-visual-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .gasto-tile {
+      background: var(--background);
+      border: var(--hairline);
+      padding: var(--space-sm) var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .gasto-tile.is-selected {
+      background: var(--compare-tint-soft);
+      border-color: var(--data-2);
+      border-top: 2px solid var(--data-2);
+    }
+    .gasto-tile-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .gasto-tile-amount {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+    .gasto-tile.is-selected .gasto-tile-amount {
+      color: var(--secondary);
+      font-weight: 500;
+    }
+
+    /* 64-cell Lazy Trace Matrix */
+    .trace-matrix {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .trace-cell {
+      min-height: 44px;
+      padding: var(--space-xs);
+      border: var(--hairline);
+      background: var(--background);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .trace-cell:hover {
+      border-color: var(--on-surface);
+      transform: translateY(-1px);
+    }
+    .trace-cell.state-evaluated {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+    .trace-cell.state-match {
+      background: var(--data-2);
+      color: var(--on-primary);
+      border-color: var(--data-2);
+      font-weight: 600;
+    }
+    .trace-cell.state-nothing-end {
+      background: var(--story-tint-soft);
+      color: var(--tertiary);
+      border-color: var(--data-1);
+    }
+    .trace-cell.state-thunk {
+      background: var(--background);
+      color: var(--on-surface-variant);
+      opacity: 0.55;
+    }
+    .trace-cell.is-inspected {
+      box-shadow: 0 0 0 2px var(--on-surface);
+      opacity: 1;
+    }
+
+    .trace-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-sm);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      border: var(--hairline);
+    }
+    .legend-swatch.eval { background: var(--surface-container-high); border-color: var(--outline); }
+    .legend-swatch.match { background: var(--data-2); border-color: var(--data-2); }
+    .legend-swatch.thunk { background: var(--background); opacity: 0.55; }
+    .legend-swatch.fail { background: var(--story-tint-soft); border-color: var(--data-1); }
+
+    /* Batch consultarSaldos runner */
+    .batch-panel {
+      background: var(--background);
+      border: var(--hairline);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Container queries for component cards */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 520px) {
+      .recursion-grid { grid-template-columns: 1fr; }
+      .trace-matrix { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    /* Footer */
+    .article-footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-lg);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .simulator-shell,
+      .aside-panel {
+        padding: var(--space-md);
+      }
+      .recursion-grid {
+        grid-template-columns: 1fr;
+      }
+      .trace-matrix {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- HEADER / HERO -->
+    <header class="wide-block">
+      <div class="article-kicker">Programación Funcional · 7.º Semestre · Problema 3</div>
+      <h1 class="article-title">Suma exacta de pagos pendientes: Subset Sum perezoso en Haskell</h1>
+      <p class="article-deck">
+        Cómo modelar los gastos de un estudiante universitario sobre el conjunto potencia &#119979;(S) y aprovechar la evaluación perezosa con <code class="inline">find</code> para detener la búsqueda exponencial en cuanto aparece la primera combinación exacta.
+      </p>
+
+      <div class="meta-strip">
+        <span><strong>Módulo fuente:</strong> sumset.txt</span>
+        <span><strong>Catálogo:</strong> 15 Problemas de Subconjuntos (Bloque I)</span>
+        <span><strong>Espacio de búsqueda:</strong> |&#119979;(gastos)| = 2&#8310; = 64</span>
+      </div>
+
+      <nav class="toc-strip" aria-label="Secciones del artículo">
+        <a class="toc-link" href="#sec-contexto">1. Contexto universitario</a>
+        <a class="toc-link" href="#sec-algoritmo">2. Algoritmo en Haskell</a>
+        <a class="toc-link" href="#sec-analisis">3. Análisis perezoso y tipos</a>
+        <a class="toc-link" href="#sec-rendimiento">4. Rendimiento y GHCi</a>
+        <a class="toc-link" href="#sec-practicas">5. Mejores prácticas</a>
+        <a class="toc-link" href="#sec-simulador">6. Simulador interactivo</a>
+      </nav>
+
+      <div class="stat-row">
+        <div class="stat">
+          <div class="stat-label">Gastos pendientes (n)</div>
+          <div class="stat-value figure-value">6</div>
+          <div class="stat-delta">Suma máxima: $5,030 MXN</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Tamaño de &#119979;(gastos)</div>
+          <div class="stat-value figure-value">64</div>
+          <div class="stat-delta">2&#8310; subconjuntos posibles</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Parada temprana ($700)</div>
+          <div class="stat-value figure-value">2</div>
+          <div class="stat-delta compare">3.1% del espacio evaluado</div>
+          <div class="stat-bar compare"><span style="width: 3.1%;"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Peor caso (Nothing)</div>
+          <div class="stat-value figure-value">64</div>
+          <div class="stat-delta story">100% del espacio recorrido</div>
+          <div class="stat-bar"><span style="width: 100%;"></span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECCIÓN 1 -->
+    <section id="sec-contexto" class="article-section">
+      <div class="section-head prose-col">
+        <div class="section-num">Sección 01 · Contexto del problema</div>
+        <h2 class="section-title">Un estudiante foráneo, seis recibos pendientes y un saldo exacto en la tarjeta</h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Dentro del proyecto académico <em>“15 Problemas de Subconjuntos para Sobrevivir a la Vida Universitaria”</em>, el <strong>Problema 3</strong> adapta el problema clásico de la suma de subconjuntos (<em>Subset Sum</em>) a una escena cotidiana en México: un estudiante foráneo con presupuesto ajustado revisa su cuenta bancaria, ve un saldo exacto disponible y necesita saber qué subconjunto de recibos y consumos pendientes puede liquidar usando hasta el último peso sin dejar cambio suelto.
+        </p>
+        <p>
+          En el archivo <code class="inline">sumset.txt</code>, la cartera de pendientes del mes se representa como una lista de tuplas <code class="inline">[(String, Int)]</code> llamada <code class="inline">gastos</code>. Aunque solo contiene seis elementos, su orden de aparición en la lista resulta determinante para el comportamiento temporal del algoritmo perezoso.
+        </p>
+      </div>
+
+      <div class="figure-frame wide-block">
+        <div class="chart-title">Gastos del estudiante definidos en <code class="inline">gastos</code></div>
+        <div class="chart-sub">Montos en pesos mexicanos (MXN), orden posicional en Haskell y proporción respecto al total acumulado ($5,030)</div>
+        <div class="table-scroll">
+          <table class="figure-table">
+            <thead>
+              <tr>
+                <th>Orden en lista</th>
+                <th>Concepto</th>
+                <th>Tupla Haskell</th>
+                <th class="num">Monto</th>
+                <th class="num">% del total</th>
+                <th>Peso relativo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="mono-tag">1.º (cabeza)</span></td>
+                <td>Renta</td>
+                <td><code class="inline">("Renta", 2500)</code></td>
+                <td class="num">$2,500</td>
+                <td class="num">49.7%</td>
+                <td><div class="mini-bar-track"><div class="mini-bar-fill" style="width: 49.7%;"></div></div></td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">2.º</span></td>
+                <td>Internet</td>
+                <td><code class="inline">("Internet", 400)</code></td>
+                <td class="num">$400</td>
+                <td class="num">8.0%</td>
+                <td><div class="mini-bar-track"><div class="mini-bar-fill" style="width: 8.0%;"></div></div></td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">3.º</span></td>
+                <td>Café</td>
+                <td><code class="inline">("Cafe", 180)</code></td>
+                <td class="num">$180</td>
+                <td class="num">3.6%</td>
+                <td><div class="mini-bar-track"><div class="mini-bar-fill" style="width: 3.6%;"></div></div></td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">4.º</span></td>
+                <td>Videojuego</td>
+                <td><code class="inline">("Videojuego", 900)</code></td>
+                <td class="num">$900</td>
+                <td class="num">17.9%</td>
+                <td><div class="mini-bar-track"><div class="mini-bar-fill" style="width: 17.9%;"></div></div></td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">5.º</span></td>
+                <td>Electricidad</td>
+                <td><code class="inline">("Electricidad", 350)</code></td>
+                <td class="num">$350</td>
+                <td class="num">7.0%</td>
+                <td><div class="mini-bar-track"><div class="mini-bar-fill" style="width: 7.0%;"></div></div></td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">6.º (cola)</span></td>
+                <td>Comida</td>
+                <td><code class="inline">("Comida", 700)</code></td>
+                <td class="num">$700</td>
+                <td class="num">13.9%</td>
+                <td><div class="mini-bar-track"><div class="mini-bar-fill" style="width: 13.9%;"></div></div></td>
+              </tr>
+              <tr class="total-row">
+                <td>6 conceptos</td>
+                <td>Total de gastos</td>
+                <td><code class="inline">sum (map snd gastos)</code></td>
+                <td class="num">$5,030</td>
+                <td class="num">100.0%</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="source">Fuente: Definición de <code class="inline">gastos</code> en sumset.txt y Problema 3 del catálogo del proyecto.</div>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Matemáticamente, cualquier selección válida de pagos pertenece al conjunto potencia &#119979;(gastos). Como cada gasto puede incluirse o excluirse de forma independiente, existen <code class="inline">2&#8310; = 64</code> subconjuntos distintos —desde el conjunto vacío <code class="inline">[]</code> (que suma $0) hasta la lista completa de los seis pagos ($5,030). El reto computacional consiste en buscar un subconjunto cuya suma iguale el saldo objetivo sin desperdiciar memoria ni tiempo cuando la respuesta aparece pronto.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2 -->
+    <section id="sec-algoritmo" class="article-section">
+      <div class="section-head prose-col">
+        <div class="section-num">Sección 02 · Explicación del algoritmo</div>
+        <h2 class="section-title">Tres líneas de recursión pura para generar &#119979;(S) y filtrar con <code class="inline">find</code></h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          El núcleo técnico de los 15 problemas del proyecto descansa en una única función polimórfica llamada <code class="inline">subconjuntos</code>. Su diseño inductivo parte del conjunto potencia de una lista vacía y crece duplicando los resultados previos cada vez que incorpora un nuevo elemento <code class="inline">x</code>:
+        </p>
+      </div>
+
+      <div class="code-panel wide-block">
+        <div class="code-header">
+          <span>Bloque 1 · Generador del conjunto potencia y búsqueda exacta (sumset.txt)</span>
+          <span>Data.List (find)</span>
+        </div>
+        <pre class="haskell-code"><span class="tok-kw">import</span> Data.List (find)
+
+<span class="tok-cmt">-- Generador recursivo del conjunto potencia</span>
+<span class="tok-type">subconjuntos</span> :: [a] -> [[a]]
+subconjuntos []     = [[]]
+subconjuntos (x:xs) =
+  <span class="tok-kw">let</span> resto = subconjuntos xs
+  <span class="tok-kw">in</span>  resto ++ map (x:) resto
+
+<span class="tok-cmt">-- Busca el primer subconjunto con suma exacta</span>
+<span class="tok-type">pagoExacto</span> :: [(String, Int)] -> Int -> Maybe [(String, Int)]
+pagoExacto xs objetivo =
+  find (\s -> sum (map snd s) == objetivo) (subconjuntos xs)</pre>
+      </div>
+
+      <div class="prose-col">
+        <h3 class="subhead">¿Cómo construye <code class="inline">subconjuntos</code> la lista de candidatos?</h3>
+        <p>
+          El caso base <code class="inline">subconjuntos [] = [[]]</code> establece que el conjunto potencia del conjunto vacío contiene un único elemento: la lista vacía <code class="inline">[]</code>. En el paso recursivo, para una lista descompuesta en cabeza <code class="inline">x</code> y cola <code class="inline">xs</code>, la expresión <code class="inline">let resto = subconjuntos xs</code> calcula los subconjuntos que se forman sin <code class="inline">x</code> y luego los concatena (<code class="inline">++</code>) con <code class="inline">map (x:) resto</code>, que antepone <code class="inline">x</code> a cada uno de ellos.
+        </p>
+        <p>
+          Aquí surge una propiedad sutil y crucial: debido a que la recursión desciende hasta el final de la lista antes de comenzar a reconstruir resultados, <strong>el primer elemento real que se incorpora es el último de la lista original</strong> (<code class="inline">Comida</code>, $700). Además, al poner <span class="hl-2"><code class="inline">resto</code> (sin <code class="inline">x</code>)</span> antes que <span class="hl-1"><code class="inline">map (x:) resto</code> (con <code class="inline">x</code>)</span>, todos los subconjuntos que excluyen a <code class="inline">Renta</code> aparecen en las primeras 32 posiciones.
+        </p>
+      </div>
+
+      <!-- Interactive recursion stepper -->
+      <div class="aside-panel card-wrapper wide-block">
+        <div class="chart-title">Explorador paso a paso de la expansión recursiva <code class="inline">resto ++ map (x:) resto</code></div>
+        <div class="chart-sub">Avanza desde el caso base [] hasta incorporar los seis elementos de gastos para observar la duplicación exponencial</div>
+
+        <div class="stepper-controls" role="group" aria-label="Niveles de recursión">
+          <button type="button" class="btn-chip" data-step="0" onclick="setRecursionStep(0)">Nivel 0 · []</button>
+          <button type="button" class="btn-chip" data-step="1" onclick="setRecursionStep(1)">+ Comida</button>
+          <button type="button" class="btn-chip" data-step="2" onclick="setRecursionStep(2)">+ Electricidad</button>
+          <button type="button" class="btn-chip" data-step="3" onclick="setRecursionStep(3)">+ Videojuego</button>
+          <button type="button" class="btn-chip" data-step="4" onclick="setRecursionStep(4)">+ Café</button>
+          <button type="button" class="btn-chip" data-step="5" onclick="setRecursionStep(5)">+ Internet</button>
+          <button type="button" class="btn-chip" data-step="6" onclick="setRecursionStep(6)">+ Renta (64)</button>
+        </div>
+
+        <div id="recursion-summary" class="chart-callout-box"></div>
+
+        <div class="recursion-grid">
+          <div class="branch-col branch-without">
+            <div id="without-title" class="branch-title">resto (sin x)</div>
+            <div id="without-list" class="subset-pill-list"></div>
+          </div>
+          <div class="branch-col branch-with">
+            <div id="with-title" class="branch-title">map (x:) resto (con x)</div>
+            <div id="with-list" class="subset-pill-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prose-col">
+        <h3 class="subhead">El predicado de suma y el rol de <code class="inline">find</code></h3>
+        <p>
+          Una vez generada la corriente de subconjuntos, <code class="inline">pagoExacto</code> aplica la función de orden superior <code class="inline">find :: (a -> Bool) -> [a] -> Maybe a</code> con la función anónima <code class="inline">\s -> sum (map snd s) == objetivo</code>:
+        </p>
+        <p>
+          1. <code class="inline">map snd s</code> proyecta cada tupla <code class="inline">(concepto, monto)</code> del subconjunto candidato <code class="inline">s</code> en su componente entero.<br>
+          2. <code class="inline">sum</code> acumula esos enteros para obtener el costo total de <code class="inline">s</code>.<br>
+          3. <code class="inline">== objetivo</code> compara el resultado contra el saldo ingresado.<br>
+          4. <code class="inline">find</code> recorre la lista de izquierda a derecha y devuelve inmediatamente el <em>primer</em> subconjunto que satisface la igualdad, envuelto en <code class="inline">Just s</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3 -->
+    <section id="sec-analisis" class="article-section">
+      <div class="section-head prose-col">
+        <div class="section-num">Sección 03 · Análisis técnico profundo</div>
+        <h2 class="section-title">Evaluación perezosa, seguridad de tipos con <code class="inline">Maybe</code> y flujo interactivo en <code class="inline">IO</code></h2>
+      </div>
+
+      <div class="split-grid wide-block">
+        <article class="editorial-note">
+          <h3>1. Evaluación perezosa y <em>thunks</em></h3>
+          <p>
+            En un lenguaje estricto, llamar a <code class="inline">subconjuntos xs</code> construiría las 64 listas (o millones para <em>n</em> mayor) en memoria antes de revisar la primera. En Haskell, la evaluación no estricta representa <code class="inline">resto ++ map (x:) resto</code> como una cadena de promesas diferidas (<em>thunks</em>) evaluadas hasta Forma Normal Débil de Cabeza (WHNF).
+          </p>
+          <p>
+            <code class="inline">find</code> solicita un subconjunto a la vez. Si el predicado falla, fuerza el siguiente nodo de la lista; si devuelve <code class="inline">True</code>, la ejecución se corta al instante y el resto de las combinaciones ni siquiera llegan a construirse.
+          </p>
+        </article>
+
+        <article class="editorial-note">
+          <h3>2. Contrato explícito con <code class="inline">Maybe</code></h3>
+          <p>
+            La firma <code class="inline">pagoExacto :: [(String, Int)] -> Int -> Maybe [(String, Int)]</code> elimina la ambigüedad de devolver listas vacías o códigos de error mágicos (como <code class="inline">-1</code>). De hecho, el subconjunto vacío <code class="inline">[]</code> es una solución válida cuando el saldo objetivo es <code class="inline">0</code>: en ese caso, la función devuelve <code class="inline">Just []</code>.
+          </p>
+          <p>
+            Cuando ningún subconjunto suma el saldo exacto, retorna <code class="inline">Nothing</code>, obligando al consumidor a contemplar ambos caminos en tiempo de compilación.
+          </p>
+        </article>
+
+        <article class="editorial-note">
+          <h3>3. Consultas en lote: <code class="inline">consultarSaldos</code></h3>
+          <p>
+            La función <code class="inline">consultarSaldos :: [Int] -> [Maybe [(String, Int)]]</code> se define mediante aplicación parcial (<em>currying</em>): <code class="inline">consultarSaldos = map (pagoExacto gastos)</code>.
+          </p>
+          <p>
+            Al aplicar <code class="inline">pagoExacto</code> solo a <code class="inline">gastos</code>, se obtiene una función <code class="inline">Int -> Maybe [(String, Int)]</code> lista para mapearse sobre cualquier secuencia de saldos, incluso listas infinitas como <code class="inline">take 5 (consultarSaldos [500, 600 ..])</code>, sin calcular elementos no solicitados.
+          </p>
+        </article>
+
+        <article class="editorial-note">
+          <h3>4. Frontera pura / impura en <code class="inline">main :: IO ()</code></h3>
+          <p>
+            El programa principal <code class="inline">main</code> aísla la lógica combinatoria pura de los efectos secundarios de consola. Lee el saldo con <code class="inline">readLn</code>, realiza <em>pattern matching</em> con <code class="inline">case pagoExacto gastos saldo of</code> e imprime los pagos encontrados con <code class="inline">mapM_ print pagos</code> o el aviso de ausencia ante <code class="inline">Nothing</code>.
+          </p>
+        </article>
+      </div>
+
+      <div class="wide-block">
+        <details class="source-details">
+          <summary>
+            <span>Ver el código fuente íntegro de <code class="inline">sumset.txt</code> (29 líneas efectivas)</span>
+            <span class="mono-tag">Desplegar / Copiar</span>
+          </summary>
+          <div class="code-panel" style="margin-top: var(--space-sm);">
+            <div class="code-header">
+              <span>Archivo completo · sumset.txt</span>
+              <button type="button" class="btn-chip" id="copy-code-btn" onclick="copyHaskellCode()">Copiar código Haskell</button>
+            </div>
+            <pre class="haskell-code" id="full-haskell-source">import Data.List (find)
+
+-- Generador recursivo del conjunto potencia
+subconjuntos :: [a] -> [[a]]
+subconjuntos [] = [[]]
+subconjuntos (x:xs) =
+  let resto = subconjuntos xs in resto ++ map (x:) resto
+
+-- Gastos del estudiante
+gastos :: [(String, Int)]
+gastos =
+  [ ("Renta", 2500)
+  , ("Internet", 400)
+  , ("Cafe", 180)
+  , ("Videojuego", 900)
+  , ("Electricidad", 350)
+  , ("Comida", 700)
+  ]
+
+-- Busca el primer subconjunto con suma exacta
+pagoExacto :: [(String, Int)] -> Int -> Maybe [(String, Int)]
+pagoExacto xs objetivo =
+  find (\s -> sum (map snd s) == objetivo) (subconjuntos xs)
+
+-- Consulta una lista de saldos de manera perezosa
+consultarSaldos :: [Int] -> [Maybe [(String, Int)]]
+consultarSaldos = map (pagoExacto gastos)
+
+-- Programa principal
+main :: IO ()
+main = do
+  putStrLn "Saldo disponible:"
+  saldo &lt;- readLn
+  case pagoExacto gastos saldo of
+    Just pagos -> do
+      putStrLn "Combinacion encontrada:"
+      mapM_ print pagos
+      putStrLn ("Total: " ++ show (sum (map snd pagos)))
+    Nothing -> putStrLn "No existe una combinacion exacta."</pre>
+          </div>
+          <div id="copy-feedback" class="chart-sub" style="margin-top: var(--space-xs);"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4 -->
+    <section id="sec-rendimiento" class="article-section">
+      <div class="section-head prose-col">
+        <div class="section-num">Sección 04 · Observaciones de rendimiento</div>
+        <h2 class="section-title">Parada temprana frente al abismo exponencial de <code class="inline">Nothing</code></h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          La pregunta guía del Problema 3 plantea una diferencia fundamental entre dos escenarios de ejecución. Cuando <code class="inline">pagoExacto</code> encuentra coincidencia mediante <span class="hl-2">parada temprana con <code class="inline">find</code></span>, el programa solo evalúa los subconjuntos estrictamente anteriores al hallazgo y mantiene el uso de memoria acotado. Por el contrario, cuando devuelve <span class="hl-1"><code class="inline">Nothing</code> (peor caso, 2<sup>n</sup>)</span>, Haskell no tiene atajos: debe recorrer hasta el último de los 2<sup>n</sup> subconjuntos antes de demostrar que ninguno suma el objetivo.
+        </p>
+        <p>
+          En el catálogo del proyecto se exige activar <code class="inline">:set +s</code> en GHCi para medir tiempo en segundos y asignación total en bytes al variar la cardinalidad base en <em>n</em> = 10, 15, 20 y 22. La siguiente figura contrasta el crecimiento del espacio total recorrido frente a una solución temprana ubicada en la primera fracción de la búsqueda.
+        </p>
+      </div>
+
+      <!-- CHART 1: Exponential 2^n vs Early Stop -->
+      <div class="figure-frame wide-block">
+        <div class="chart-controls-bar">
+          <div>
+            <div class="chart-title">Subconjuntos evaluados al escalar el conjunto de gastos (n = 6 a 22)</div>
+            <div class="chart-sub">Comparación entre el peor caso (Nothing, recorre 2<sup>n</sup> candidatos) y una parada temprana con find (primer 5% del árbol)</div>
+          </div>
+          <div role="group" aria-label="Escala del gráfico">
+            <button type="button" class="btn-chip active" id="btn-scale-log" onclick="setScaleMode('log')">Escala log&#8321;&#8320;</button>
+            <button type="button" class="btn-chip" id="btn-scale-lin" onclick="setScaleMode('linear')">Escala lineal</button>
+          </div>
+        </div>
+
+        <div id="perf-chart-container" class="chart-wrap"></div>
+
+        <div id="perf-callout" class="chart-callout-box">
+          <span>Pasa el cursor o selecciona cualquier nodo de prueba (<em>n</em> = 6, 10, 15, 20, 22) para inspeccionar el tamaño exacto del conjunto potencia.</span>
+        </div>
+        <div class="source">Fuente: Análisis asintótico de <code class="inline">subconjuntos</code> (|&#119979;(S)| = 2<sup>n</sup>) para los tamaños de prueba establecidos en la sección 4 del proyecto (n = 10, 15, 20, 22).</div>
+      </div>
+
+      <div class="figure-frame wide-block">
+        <div class="chart-title">Escalabilidad y protocolo de medición en GHCi con <code class="inline">:set +s</code></div>
+        <div class="chart-sub">Tamaño exacto del espacio de búsqueda y comportamiento esperado de memoria y tiempo</div>
+        <div class="table-scroll">
+          <table class="figure-table">
+            <thead>
+              <tr>
+                <th>Tamaño (n)</th>
+                <th class="num">2<sup>n</sup> (peor caso Nothing)</th>
+                <th class="num">Ejemplo temprano (5%)</th>
+                <th>Comportamiento observado en GHCi (<code class="inline">:set +s</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="mono-tag">n = 6</span> (base)</td>
+                <td class="num">64</td>
+                <td class="num">3</td>
+                <td>Respuesta instantánea (0.00–0.01 secs); memoria despreciable.</td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">n = 10</span></td>
+                <td class="num">1,024</td>
+                <td class="num">51</td>
+                <td>Ambas ramas completan de inmediato; diferencia de asignación mínima.</td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">n = 15</span></td>
+                <td class="num">32,768</td>
+                <td class="num">1,638</td>
+                <td><code class="inline">Nothing</code> multiplica ×20 el conteo de bytes asignados frente al hallazgo temprano.</td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">n = 20</span></td>
+                <td class="num">1,048,576</td>
+                <td class="num">52,429</td>
+                <td>Supera el millón de candidatos; <code class="inline">Nothing</code> toma segundos visibles y cientos de MB acumulados.</td>
+              </tr>
+              <tr>
+                <td><span class="mono-tag">n = 22</span></td>
+                <td class="num">4,194,304</td>
+                <td class="num">209,715</td>
+                <td>Cuatro millones de subconjuntos; el recolector de basura trabaja intensamente en el peor caso.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CHART 2: All 64 subsets landscape -->
+      <div class="figure-frame wide-block">
+        <div class="chart-title">Paisaje completo de los 64 subconjuntos en el orden real de <code class="inline">subconjuntos gastos</code></div>
+        <div class="chart-sub">Posición de evaluación (1 a 64) frente a la suma acumulada en MXN. Haz clic en cualquier punto para cargarlo en el simulador.</div>
+        <div id="landscape-chart-container" class="chart-wrap"></div>
+        <div id="landscape-callout" class="chart-callout-box">
+          <span>Observa el salto en el paso 33: los primeros 32 subconjuntos excluyen a Renta ($2,500) y nunca superan $2,530.</span>
+        </div>
+        <div class="source">Fuente: Evaluación exhaustiva de <code class="inline">subconjuntos gastos</code> sobre los 6 elementos de sumset.txt.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 5 -->
+    <section id="sec-practicas" class="article-section">
+      <div class="section-head prose-col">
+        <div class="section-num">Sección 05 · Síntesis de ingeniería</div>
+        <h2 class="section-title">Aspectos destacados y mejores prácticas</h2>
+      </div>
+
+      <div class="split-grid wide-block">
+        <div class="editorial-note">
+          <h3>Separación entre núcleo puro e I/O</h3>
+          <p>
+            Mantener <code class="inline">subconjuntos</code>, <code class="inline">pagoExacto</code> y <code class="inline">consultarSaldos</code> libres de efectos secundarios permite probarlas directamente en el intérprete GHCi y reutilizarlas sin modificar la interfaz de usuario.
+          </p>
+        </div>
+        <div class="editorial-note">
+          <h3>Orden estratégico de los datos</h3>
+          <p>
+            Como <code class="inline">resto ++ map (x:) resto</code> explora primero los elementos del final de la lista, colocar pagos frecuentes o montos menores al final reduce el número promedio de pasos antes de que <code class="inline">find</code> se detenga.
+          </p>
+        </div>
+        <div class="editorial-note">
+          <h3>Medición empírica antes de optimizar</h3>
+          <p>
+            Usar <code class="inline">:set +s</code> en GHCi revela con datos reales cuándo la elegancia de &#119979;(S) sigue siendo suficiente (<em>n</em> &#8804; 20) y cuándo el crecimiento <em>O(n · 2<sup>n</sup>)</em> del peor caso exige cambiar de estrategia.
+          </p>
+        </div>
+        <div class="editorial-note">
+          <h3>Cuándo introducir poda o DP</h3>
+          <p>
+            Si todos los montos son positivos y <em>n</em> supera los 22 elementos, una variante con poda (descartar ramas cuya suma parcial rebase <code class="inline">objetivo</code>) o programación dinámica evita recorrer combinaciones inútiles en casos <code class="inline">Nothing</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 6 -->
+    <section id="sec-simulador" class="article-section">
+      <div class="section-head prose-col">
+        <div class="section-num">Sección 06 · Simulador interactivo</div>
+        <h2 class="section-title">Calculadora y trazador perezoso de <code class="inline">pagoExacto</code></h2>
+        <p>
+          Ingresa un saldo objetivo o elige un caso de prueba rápida. El motor ejecuta exactamente el orden recursivo de <code class="inline">resto ++ map (x:) resto</code> sobre los seis gastos de <code class="inline">sumset.txt</code> y te muestra cuántos subconjuntos fueron evaluados antes de detenerse en <code class="inline">Just</code> o agotar el espacio en <code class="inline">Nothing</code>.
+        </p>
+      </div>
+
+      <div class="simulator-shell card-wrapper wide-block">
+        <div class="sim-input-row">
+          <div class="field-group">
+            <label for="target-saldo" class="field-label">Saldo objetivo disponible ($ MXN)</label>
+            <input type="number" id="target-saldo" class="field-input" value="1050" min="0" max="10000" step="10" oninput="handleSaldoInput()">
+          </div>
+          <button type="button" class="btn btn-primary" onclick="runSimulatorFromInput()">
+            <i data-lucide="play" style="width:16px;height:16px;" aria-hidden="true"></i>
+            <span>Evaluar pagoExacto</span>
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="runPreset(500)">
+            <span>Probar peor caso ($500)</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="field-label" style="margin-bottom: var(--space-xs);">Pruebas rápidas del examen y sumset.txt</div>
+          <div class="preset-row" role="group" aria-label="Casos de prueba rápida">
+            <button type="button" class="btn-chip" data-preset="0" onclick="runPreset(0)">$0 (Vacío)</button>
+            <button type="button" class="btn-chip" data-preset="700" onclick="runPreset(700)">$700 (Comida)</button>
+            <button type="button" class="btn-chip" data-preset="1050" onclick="runPreset(1050)">$1,050 (Elec. + Comida)</button>
+            <button type="button" class="btn-chip" data-preset="1280" onclick="runPreset(1280)">$1,280 (3 gastos)</button>
+            <button type="button" class="btn-chip" data-preset="2900" onclick="runPreset(2900)">$2,900 (Renta + Internet)</button>
+            <button type="button" class="btn-chip" data-preset="5030" onclick="runPreset(5030)">$5,030 (Todos)</button>
+            <button type="button" class="btn-chip" data-preset="500" onclick="runPreset(500)">$500 (Nothing)</button>
+            <button type="button" class="btn-chip" data-preset="1500" onclick="runPreset(1500)">$1,500 (Nothing)</button>
+          </div>
+        </div>
+
+        <div id="sim-error" class="sim-error-msg" aria-live="polite"></div>
+
+        <!-- Output Summary -->
+        <div id="sim-result-banner" class="sim-result-banner is-found">
+          <div class="stat-row" style="margin-top: 0;">
+            <div class="stat">
+              <div class="stat-label">Resultado Haskell</div>
+              <div id="sim-status-val" class="stat-value figure-value">—</div>
+              <div id="sim-status-sub" class="stat-delta">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Subconjuntos evaluados</div>
+              <div id="sim-eval-val" class="stat-value figure-value">—</div>
+              <div id="sim-eval-sub" class="stat-delta">—</div>
+              <div id="sim-eval-bar" class="stat-bar compare"><span style="width: 0%;"></span></div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Thunks sin evaluar</div>
+              <div id="sim-thunks-val" class="stat-value figure-value">—</div>
+              <div id="sim-thunks-sub" class="stat-delta">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Suma verificada</div>
+              <div id="sim-sum-val" class="stat-value figure-value">—</div>
+              <div id="sim-sum-sub" class="stat-delta">—</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="field-label" style="margin-bottom: var(--space-xs);">Salida de <code class="inline">pagoExacto gastos objetivo</code></div>
+            <div id="sim-haskell-output" class="haskell-output-line"></div>
+          </div>
+
+          <div>
+            <div class="field-label" style="margin-bottom: var(--space-xs);">Gastos seleccionados en la primera coincidencia</div>
+            <div id="sim-gastos-strip" class="gastos-visual-strip"></div>
+          </div>
+        </div>
+
+        <!-- 64-cell lazy trace -->
+        <div>
+          <div class="chart-title">Traza de evaluación perezosa en los 64 subconjuntos (orden exacto 1 &#8594; 64)</div>
+          <div class="chart-sub">Cada celda representa un candidato generado por <code class="inline">subconjuntos</code>. Selecciona cualquier celda para inspeccionar su contenido.</div>
+
+          <div class="trace-legend">
+            <span class="legend-item"><span class="legend-swatch eval"></span> Evaluado (predicado False)</span>
+            <span class="legend-item"><span class="legend-swatch match"></span> Parada temprana: Just (True)</span>
+            <span class="legend-item"><span class="legend-swatch fail"></span> Último evaluado en Nothing</span>
+            <span class="legend-item"><span class="legend-swatch thunk"></span> Thunk sin evaluar (ahorro perezoso)</span>
+          </div>
+
+          <div id="trace-matrix" class="trace-matrix" role="grid" aria-label="Matriz de 64 subconjuntos"></div>
+          <div id="trace-inspector" class="chart-callout-box" style="margin-top: var(--space-sm);"></div>
+        </div>
+
+        <!-- Batch consultarSaldos -->
+        <div class="batch-panel">
+          <div class="chart-title" style="font-size: 1.05rem;">Prueba en lote: <code class="inline">consultarSaldos [s&#8321;, s&#8322;, ...]</code></div>
+          <div class="sim-input-row">
+            <div class="field-group" style="max-width: 480px;">
+              <label for="batch-saldos" class="field-label">Lista de saldos separados por coma</label>
+              <input type="text" id="batch-saldos" class="field-input" value="700, 500, 2900, 1280, 999">
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="runBatchConsult()">
+              <span>Ejecutar consultarSaldos</span>
+            </button>
+          </div>
+          <div id="batch-results" class="table-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="article-footer wide-block">
+      <div><strong>Fuentes del análisis:</strong> Enunciado del proyecto “15 Problemas de Subconjuntos para Sobrevivir a la Vida Universitaria” (7.º Semestre de Ingeniería en Computación, Bloque I · Problema 3) y código fuente de referencia <code class="inline">sumset.txt</code>.</div>
+      <div>Simulación ejecutada en el navegador replicando de forma determinista el orden <code class="inline">resto ++ map (x:) resto</code> de Haskell.</div>
+    </footer>
+  </main>
+
+  <script>
+    // Datos exactos de sumset.txt
+    const GASTOS = [
+      { nombre: `Renta`, monto: 2500 },
+      { nombre: `Internet`, monto: 400 },
+      { nombre: `Cafe`, monto: 180 },
+      { nombre: `Videojuego`, monto: 900 },
+      { nombre: `Electricidad`, monto: 350 },
+      { nombre: `Comida`, monto: 700 }
+    ];
+
+    // Replica exacta de:
+    // subconjuntos [] = [[]]
+    // subconjuntos (x:xs) = let resto = subconjuntos xs in resto ++ map (x:) resto
+    function generarSubconjuntos(xs) {
+      if (xs.length === 0) return [[]];
+      const x = xs[0];
+      const resto = generarSubconjuntos(xs.slice(1));
+      const conX = resto.map(function (s) { return [x].concat(s); });
+      return resto.concat(conX);
+    }
+
+    const TODOS_SUBCONJUNTOS = generarSubconjuntos(GASTOS);
+    const TOTAL_SUBCONJUNTOS = TODOS_SUBCONJUNTOS.length; // 64
+
+    function sumaSubconjunto(s) {
+      let total = 0;
+      for (let i = 0; i < s.length; i++) {
+        total += s[i].monto;
+      }
+      return total;
+    }
+
+    function formatearTuplasHaskell(s) {
+      if (s.length === 0) return `[]`;
+      const partes = s.map(function (item) {
+        return `("${item.nombre}", ${item.monto})`;
+      });
+      return `[${partes.join(`, `)}]`;
+    }
+
+    function formatearNombresCortos(s) {
+      if (s.length === 0) return `[]`;
+      return `[${s.map(function (x) { return x.nombre; }).join(`, `)}]`;
+    }
+
+    function formatoMoneda(val) {
+      return `$${Number(val).toLocaleString(`es-MX`)}`;
+    }
+
+    // Ejecuta pagoExacto y captura cuántos pasos evaluó find
+    function ejecutarPagoExacto(objetivo) {
+      for (let i = 0; i < TODOS_SUBCONJUNTOS.length; i++) {
+        const s = TODOS_SUBCONJUNTOS[i];
+        const suma = sumaSubconjunto(s);
+        if (suma === objetivo) {
+          return {
+            found: true,
+            subset: s,
+            sum: suma,
+            evalCount: i + 1,
+            matchIndex: i
+          };
+        }
+      }
+      return {
+        found: false,
+        subset: null,
+        sum: null,
+        evalCount: TODOS_SUBCONJUNTOS.length,
+        matchIndex: -1
+      };
+    }
+
+    // --- SECCIÓN 2: EXPLORADOR RECURSIVO ---
+    const NIVELES_RECURSION = [
+      { label: `[] (caso base)`, item: null, sliceStart: 6 },
+      { label: `("Comida", 700)`, item: GASTOS[5], sliceStart: 5 },
+      { label: `("Electricidad", 350)`, item: GASTOS[4], sliceStart: 4 },
+      { label: `("Videojuego", 900)`, item: GASTOS[3], sliceStart: 3 },
+      { label: `("Cafe", 180)`, item: GASTOS[2], sliceStart: 2 },
+      { label: `("Internet", 400)`, item: GASTOS[1], sliceStart: 1 },
+      { label: `("Renta", 2500)`, item: GASTOS[0], sliceStart: 0 }
+    ];
+
+    function setRecursionStep(stepIdx) {
+      const buttons = document.querySelectorAll(`[data-step]`);
+      buttons.forEach(function (btn) {
+        const isCurrent = Number(btn.getAttribute(`data-step`)) === stepIdx;
+        btn.classList.toggle(`active`, isCurrent);
+        btn.setAttribute(`aria-pressed`, isCurrent ? `true` : `false`);
+      });
+
+      const info = NIVELES_RECURSION[stepIdx];
+      const summaryEl = document.getElementById(`recursion-summary`);
+      const withoutTitleEl = document.getElementById(`without-title`);
+      const withTitleEl = document.getElementById(`with-title`);
+      const withoutListEl = document.getElementById(`without-list`);
+      const withListEl = document.getElementById(`with-list`);
+
+      if (!summaryEl || !withoutListEl || !withListEl || !withoutTitleEl || !withTitleEl) return;
+
+      if (stepIdx === 0) {
+        summaryEl.innerHTML = `<span><strong>Caso base:</strong> <code class="inline">subconjuntos [] = [[]]</code> → <strong>1 subconjunto</strong> ($0).</span>`;
+        withoutTitleEl.textContent = `Resultado base (1 elemento)`;
+        withTitleEl.textContent = `Sin rama derecha aún`;
+        withoutListEl.innerHTML = `<span class="subset-mini is-without">[] ($0)</span>`;
+        withListEl.innerHTML = `<span class="subset-mini">—</span>`;
+        return;
+      }
+
+      const prevSubsets = generarSubconjuntos(GASTOS.slice(info.sliceStart + 1));
+      const newSubsets = prevSubsets.map(function (s) { return [info.item].concat(s); });
+      const totalNow = prevSubsets.length * 2;
+
+      summaryEl.innerHTML = `<span>Al incorporar <strong>${info.label}</strong>: <code class="inline">resto</code> aporta <strong>${prevSubsets.length}</strong> y <code class="inline">map (x:) resto</code> agrega otros <strong>${newSubsets.length}</strong> → <strong>${totalNow} subconjuntos</strong>.</span>`;
+      withoutTitleEl.textContent = `resto · sin ${info.item.nombre} (${prevSubsets.length})`;
+      withTitleEl.textContent = `map (${info.item.nombre}:) resto (${newSubsets.length})`;
+
+      withoutListEl.innerHTML = prevSubsets.map(function (s) {
+        return `<span class="subset-mini is-without">${formatearNombresCortos(s)} · ${formatoMoneda(sumaSubconjunto(s))}</span>`;
+      }).join(``);
+
+      withListEl.innerHTML = newSubsets.map(function (s) {
+        return `<span class="subset-mini is-with">${formatearNombresCortos(s)} · ${formatoMoneda(sumaSubconjunto(s))}</span>`;
+      }).join(``);
+    }
+
+    // --- SECCIÓN 3: COPIAR CÓDIGO ---
+    function copyHaskellCode() {
+      const codeEl = document.getElementById(`full-haskell-source`);
+      const feedbackEl = document.getElementById(`copy-feedback`);
+      const btnEl = document.getElementById(`copy-code-btn`);
+      if (!codeEl || !feedbackEl) return;
+
+      const text = codeEl.textContent || ``;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          feedbackEl.textContent = `Código copiado al portapapeles.`;
+          if (btnEl) btnEl.textContent = `Copiado`;
+          setTimeout(function () {
+            if (btnEl) btnEl.textContent = `Copiar código Haskell`;
+          }, 1800);
+        }).catch(function () {
+          feedbackEl.textContent = `No se pudo acceder al portapapeles automáticamente; selecciona el bloque para copiarlo.`;
+        });
+      } else {
+        feedbackEl.textContent = `Selecciona el código manualmente para copiarlo.`;
+      }
+    }
+
+    // --- SECCIÓN 4: GRÁFICA 1 (2^n vs Parada Temprana) ---
+    let currentScaleMode = `log`;
+
+    const PERF_POINTS = [
+      { n: 6, total: 64, early: 3, note: `Caso base sumset.txt (6 gastos).` },
+      { n: 10, total: 1024, early: 51, note: `Primer salto de prueba en GHCi.` },
+      { n: 15, total: 32768, early: 1638, note: `Más de 32 mil subconjuntos en peor caso.` },
+      { n: 20, total: 1048576, early: 52429, note: `Supera 1 millón de candidatos (1.05M).` },
+      { n: 22, total: 4194304, early: 209715, note: `Límite experimental: 4.19 millones.` }
+    ];
+
+    function setScaleMode(mode) {
+      currentScaleMode = mode;
+      const btnLog = document.getElementById(`btn-scale-log`);
+      const btnLin = document.getElementById(`btn-scale-lin`);
+      if (btnLog) btnLog.classList.toggle(`active`, mode === `log`);
+      if (btnLin) btnLin.classList.toggle(`active`, mode === `linear`);
+      renderPerfChart();
+    }
+
+    function showPerfPointInfo(idx) {
+      const p = PERF_POINTS[idx];
+      const box = document.getElementById(`perf-callout`);
+      if (!p || !box) return;
+      box.innerHTML = `<span><strong>n = ${p.n}</strong> · Peor caso (<code class="inline">Nothing</code>): <strong>${p.total.toLocaleString(`es-MX`)}</strong> subconjuntos · Referencia temprana (5%): <strong>${p.early.toLocaleString(`es-MX`)}</strong></span><span style="color: var(--on-surface-variant);">${p.note}</span>`;
+    }
+
+    function renderPerfChart() {
+      const container = document.getElementById(`perf-chart-container`);
+      if (!container) return;
+
+      const W = 820;
+      const H = 310;
+      const padL = 78;
+      const padR = 138;
+      const padT = 26;
+      const padB = 42;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const minN = 6;
+      const maxN = 22;
+
+      function xOf(n) {
+        return padL + ((n - minN) / (maxN - minN)) * plotW;
+      }
+
+      const maxVal = 4194304;
+      function yOf(val) {
+        if (currentScaleMode === `log`) {
+          const minLog = Math.log10(1);
+          const maxLog = Math.log10(5000000);
+          const ratio = (Math.log10(Math.max(1, val)) - minLog) / (maxLog - minLog);
+          return padT + plotH - ratio * plotH;
+        }
+        const ratio = val / maxVal;
+        return padT + plotH - ratio * plotH;
+      }
+
+      const ticks = currentScaleMode === `log`
+        ? [10, 100, 1000, 10000, 100000, 1000000, 4194304]
+        : [0, 1000000, 2000000, 3000000, 4194304];
+
+      let gridSvg = ``;
+      ticks.forEach(function (tv) {
+        const y = yOf(tv);
+        const label = tv >= 1000000
+          ? `${(tv / 1000000).toFixed(1)}M`
+          : tv >= 1000
+            ? `${Math.round(tv / 1000)}k`
+            : `${tv}`;
+        gridSvg += `<line class="gridline" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"></line>`;
+        gridSvg += `<text class="axis-tick" x="${padL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end">${label}</text>`;
+      });
+
+      const baseLineY = padT + plotH;
+      gridSvg += `<line class="baseline" x1="${padL}" y1="${baseLineY}" x2="${W - padR}" y2="${baseLineY}"></line>`;
+
+      PERF_POINTS.forEach(function (p) {
+        const x = xOf(p.n);
+        gridSvg += `<text class="axis-tick" x="${x.toFixed(1)}" y="${baseLineY + 20}" text-anchor="middle">n = ${p.n}</text>`;
+      });
+
+      // Context 50% median line
+      const ctxPath = PERF_POINTS.map(function (p, i) {
+        return `${i === 0 ? `M` : `L`}${xOf(p.n).toFixed(1)},${yOf(Math.round(p.total * 0.5)).toFixed(1)}`;
+      }).join(` `);
+
+      const storyPath = PERF_POINTS.map(function (p, i) {
+        return `${i === 0 ? `M` : `L`}${xOf(p.n).toFixed(1)},${yOf(p.total).toFixed(1)}`;
+      }).join(` `);
+
+      const comparePath = PERF_POINTS.map(function (p, i) {
+        return `${i === 0 ? `M` : `L`}${xOf(p.n).toFixed(1)},${yOf(p.early).toFixed(1)}`;
+      }).join(` `);
+
+      const lastP = PERF_POINTS[PERF_POINTS.length - 1];
+      const lastX = xOf(lastP.n);
+      const lastStoryY = yOf(lastP.total);
+      const lastCompY = yOf(lastP.early);
+      const lastCtxY = yOf(Math.round(lastP.total * 0.5));
+
+      let dotsSvg = ``;
+      PERF_POINTS.forEach(function (p, idx) {
+        const x = xOf(p.n);
+        const yS = yOf(p.total);
+        const yC = yOf(p.early);
+        dotsSvg += `
+          <g tabindex="0" role="button" aria-label="Inspeccionar n igual a ${p.n}" style="cursor:pointer;"
+             onmouseenter="showPerfPointInfo(${idx})" onclick="showPerfPointInfo(${idx})" onfocus="showPerfPointInfo(${idx})">
+            <circle cx="${x.toFixed(1)}" cy="${yS.toFixed(1)}" r="5" fill="var(--data-1)" stroke="var(--background)" stroke-width="1.5"></circle>
+            <circle cx="${x.toFixed(1)}" cy="${yC.toFixed(1)}" r="4.5" fill="var(--data-2)" stroke="var(--background)" stroke-width="1.5"></circle>
+            <rect x="${(x - 16).toFixed(1)}" y="${padT}" width="32" height="${plotH}" fill="transparent"></rect>
+          </g>
+        `;
+      });
+
+      container.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica comparativa de crecimiento exponencial de subconjuntos">
+          ${gridSvg}
+          <path class="series-context" d="${ctxPath}"></path>
+          <path class="series-compare chart-draw-anim is-visible" d="${comparePath}"></path>
+          <path class="series-story chart-draw-anim is-visible" d="${storyPath}"></path>
+          ${dotsSvg}
+          <circle class="series-story-end" cx="${lastX.toFixed(1)}" cy="${lastStoryY.toFixed(1)}" r="5"></circle>
+          <circle class="series-compare-end" cx="${lastX.toFixed(1)}" cy="${lastCompY.toFixed(1)}" r="4.5"></circle>
+          <text class="label-story" x="${(lastX + 10).toFixed(1)}" y="${(lastStoryY + 4).toFixed(1)}">Nothing (2ⁿ: 4.19M)</text>
+          <text class="axis-tick" x="${(lastX + 10).toFixed(1)}" y="${(lastCtxY + 4).toFixed(1)}">Mitad (50%)</text>
+          <text class="label-compare" x="${(lastX + 10).toFixed(1)}" y="${(lastCompY + 4).toFixed(1)}">Parada find (5%)</text>
+        </svg>
+      `;
+    }
+
+    // --- SECCIÓN 4: GRÁFICA 2 (Paisaje de los 64 subconjuntos) ---
+    function inspectLandscapeDot(idx) {
+      const s = TODOS_SUBCONJUNTOS[idx];
+      const suma = sumaSubconjunto(s);
+      const box = document.getElementById(`landscape-callout`);
+      if (box) {
+        box.innerHTML = `<span><strong>Paso ${idx + 1}/64</strong> · <code class="inline">${formatearNombresCortos(s)}</code> → Suma: <strong>${formatoMoneda(suma)}</strong></span><button type="button" class="btn-chip" onclick="loadFromChart(${suma})">Probar ${formatoMoneda(suma)} en simulador</button>`;
+      }
+    }
+
+    function loadFromChart(val) {
+      const simSec = document.getElementById(`sec-simulador`);
+      runPreset(val);
+      if (simSec) simSec.scrollIntoView({ behavior: `smooth` });
+    }
+
+    function renderLandscapeChart(highlightIndex) {
+      const container = document.getElementById(`landscape-chart-container`);
+      if (!container) return;
+
+      const W = 820;
+      const H = 290;
+      const padL = 68;
+      const padR = 30;
+      const padT = 24;
+      const padB = 40;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      function xOf(i) {
+        return padL + (i / 63) * plotW;
+      }
+      function yOf(val) {
+        return padT + plotH - (val / 5200) * plotH;
+      }
+
+      let svg = ``;
+      [0, 1000, 2000, 3000, 4000, 5000].forEach(function (v) {
+        const y = yOf(v);
+        svg += `<line class="gridline" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"></line>`;
+        svg += `<text class="axis-tick" x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">$${v.toLocaleString(`es-MX`)}</text>`;
+      });
+
+      const baseY = padT + plotH;
+      svg += `<line class="baseline" x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}"></line>`;
+
+      // Vertical boundary at step 33 (where Renta enters)
+      const xRenta = xOf(32);
+      svg += `<line class="gridline" x1="${xRenta.toFixed(1)}" y1="${padT}" x2="${xRenta.toFixed(1)}" y2="${baseY}"></line>`;
+      svg += `<text class="axis-tick" x="${(xRenta + 6).toFixed(1)}" y="${padT + 12}">Paso 33: entra ("Renta", 2500)</text>`;
+
+      [1, 16, 33, 49, 64].forEach(function (stepNum) {
+        const x = xOf(stepNum - 1);
+        svg += `<text class="axis-tick" x="${x.toFixed(1)}" y="${baseY + 20}" text-anchor="middle">Paso ${stepNum}</text>`;
+      });
+
+      TODOS_SUBCONJUNTOS.forEach(function (s, i) {
+        const suma = sumaSubconjunto(s);
+        const x = xOf(i);
+        const y = yOf(suma);
+        const isRenta = i >= 32;
+        const isHighlighted = highlightIndex === i;
+        const fill = isHighlighted ? `var(--data-2)` : (isRenta ? `var(--data-1)` : `var(--on-surface-variant)`);
+        const r = isHighlighted ? 6 : 3.6;
+
+        svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" opacity="${isHighlighted ? 1 : 0.82}" style="cursor:pointer;" tabindex="0" role="button" aria-label="Paso ${i + 1}, suma ${suma}" onmouseenter="inspectLandscapeDot(${i})" onclick="inspectLandscapeDot(${i})" onfocus="inspectLandscapeDot(${i})"></circle>`;
+      });
+
+      container.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Distribución de sumas de los 64 subconjuntos en orden de evaluación">${svg}</svg>`;
+    }
+
+    // --- SECCIÓN 6: SIMULADOR INTERACTIVO ---
+    let lastSimResult = null;
+    let inspectedCellIndex = 0;
+
+    function handleSaldoInput() {
+      const inputEl = document.getElementById(`target-saldo`);
+      const errEl = document.getElementById(`sim-error`);
+      if (errEl) errEl.textContent = ``;
+      if (!inputEl) return;
+      const raw = inputEl.value.trim();
+      if (raw === ``) return;
+      const num = Number(raw);
+      if (Number.isInteger(num) && num >= 0) {
+        document.querySelectorAll(`[data-preset]`).forEach(function (btn) {
+          btn.classList.toggle(`active`, Number(btn.getAttribute(`data-preset`)) === num);
+        });
+        updateSimulatorUI(num);
+      }
+    }
+
+    function runSimulatorFromInput() {
+      const inputEl = document.getElementById(`target-saldo`);
+      const errEl = document.getElementById(`sim-error`);
+      if (!inputEl) return;
+
+      const raw = inputEl.value.trim();
+      if (raw === ``) {
+        if (errEl) errEl.textContent = `Ingresa un saldo entero mayor o igual a 0 para evaluar pagoExacto.`;
+        return;
+      }
+
+      const num = Number(raw);
+      if (!Number.isInteger(num) || num < 0) {
+        if (errEl) errEl.textContent = `El saldo debe ser un número entero no negativo (ejemplo: 1050 o 2900).`;
+        return;
+      }
+
+      if (errEl) errEl.textContent = ``;
+      updateSimulatorUI(num);
+    }
+
+    function runPreset(val) {
+      const inputEl = document.getElementById(`target-saldo`);
+      const errEl = document.getElementById(`sim-error`);
+      if (inputEl) inputEl.value = String(val);
+      if (errEl) errEl.textContent = ``;
+
+      document.querySelectorAll(`[data-preset]`).forEach(function (btn) {
+        btn.classList.toggle(`active`, Number(btn.getAttribute(`data-preset`)) === val);
+      });
+
+      updateSimulatorUI(val);
+    }
+
+    function inspectTraceCell(idx) {
+      inspectedCellIndex = idx;
+      const cells = document.querySelectorAll(`.trace-cell`);
+      cells.forEach(function (c) {
+        c.classList.toggle(`is-inspected`, Number(c.getAttribute(`data-idx`)) === idx);
+      });
+
+      const box = document.getElementById(`trace-inspector`);
+      if (!box || !lastSimResult) return;
+
+      const s = TODOS_SUBCONJUNTOS[idx];
+      const suma = sumaSubconjunto(s);
+      let estado = `Thunk sin evaluar (find se detuvo antes)`;
+      if (lastSimResult.found) {
+        if (idx < lastSimResult.matchIndex) {
+          estado = `Evaluado → ${formatoMoneda(suma)} ≠ objetivo (False)`;
+        } else if (idx === lastSimResult.matchIndex) {
+          estado = `Evaluado → ${formatoMoneda(suma)} == objetivo (True · Parada de find)`;
+        }
+      } else {
+        estado = `Evaluado → ${formatoMoneda(suma)} ≠ objetivo (False)`;
+      }
+
+      box.innerHTML = `<span><strong>Subconjunto #${idx + 1}/64:</strong> <code class="inline">${formatearTuplasHaskell(s)}</code> · Suma: <strong>${formatoMoneda(suma)}</strong></span><span style="color: var(--on-surface-variant);">${estado}</span>`;
+    }
+
+    function updateSimulatorUI(objetivo) {
+      const res = ejecutarPagoExacto(objetivo);
+      lastSimResult = res;
+
+      const banner = document.getElementById(`sim-result-banner`);
+      const statusVal = document.getElementById(`sim-status-val`);
+      const statusSub = document.getElementById(`sim-status-sub`);
+      const evalVal = document.getElementById(`sim-eval-val`);
+      const evalSub = document.getElementById(`sim-eval-sub`);
+      const evalBar = document.getElementById(`sim-eval-bar`);
+      const thunksVal = document.getElementById(`sim-thunks-val`);
+      const thunksSub = document.getElementById(`sim-thunks-sub`);
+      const sumVal = document.getElementById(`sim-sum-val`);
+      const sumSub = document.getElementById(`sim-sum-sub`);
+      const hsOut = document.getElementById(`sim-haskell-output`);
+      const stripEl = document.getElementById(`sim-gastos-strip`);
+      const matrixEl = document.getElementById(`trace-matrix`);
+
+      const pct = ((res.evalCount / TOTAL_SUBCONJUNTOS) * 100).toFixed(1);
+      const saved = TOTAL_SUBCONJUNTOS - res.evalCount;
+
+      if (banner) {
+        banner.classList.toggle(`is-found`, res.found);
+        banner.classList.toggle(`is-nothing`, !res.found);
+      }
+
+      if (statusVal) statusVal.textContent = res.found ? `Just` : `Nothing`;
+      if (statusSub) {
+        statusSub.textContent = res.found
+          ? `Parada temprana en el paso ${res.evalCount}`
+          : `Sin combinación exacta tras recorrer todo`;
+        statusSub.className = `stat-delta ${res.found ? `compare` : `story`}`;
+      }
+
+      if (evalVal) evalVal.textContent = `${res.evalCount} / 64`;
+      if (evalSub) evalSub.textContent = `${pct}% del conjunto potencia`;
+      if (evalBar) {
+        evalBar.className = `stat-bar ${res.found ? `compare` : ``}`;
+        const span = evalBar.querySelector(`span`);
+        if (span) span.style.width = `${pct}%`;
+      }
+
+      if (thunksVal) thunksVal.textContent = `${saved}`;
+      if (thunksSub) {
+        thunksSub.textContent = saved > 0
+          ? `Ramas no construidas en memoria`
+          : `Ningún ahorro: peor caso`;
+      }
+
+      if (sumVal) sumVal.textContent = res.found ? formatoMoneda(res.sum) : `—`;
+      if (sumSub) {
+        sumSub.textContent = res.found
+          ? `${res.subset.length} gasto(s) seleccionados`
+          : `Objetivo ${formatoMoneda(objetivo)} inalcanzable`;
+      }
+
+      if (hsOut) {
+        hsOut.textContent = res.found
+          ? `> pagoExacto gastos ${objetivo}\nJust ${formatearTuplasHaskell(res.subset)}`
+          : `> pagoExacto gastos ${objetivo}\nNothing`;
+      }
+
+      if (stripEl) {
+        const selectedNames = res.found ? res.subset.map(function (x) { return x.nombre; }) : [];
+        stripEl.innerHTML = GASTOS.map(function (g) {
+          const isSel = selectedNames.indexOf(g.nombre) !== -1;
+          return `
+            <div class="gasto-tile ${isSel ? `is-selected` : ``}">
+              <div class="gasto-tile-name">${g.nombre}</div>
+              <div class="gasto-tile-amount">${formatoMoneda(g.monto)} ${isSel ? `· Incluido` : ``}</div>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      if (matrixEl) {
+        matrixEl.innerHTML = TODOS_SUBCONJUNTOS.map(function (s, idx) {
+          const suma = sumaSubconjunto(s);
+          let cls = `state-thunk`;
+          if (res.found) {
+            if (idx < res.matchIndex) cls = `state-evaluated`;
+            else if (idx === res.matchIndex) cls = `state-match`;
+          } else {
+            cls = idx === TOTAL_SUBCONJUNTOS - 1 ? `state-nothing-end` : `state-evaluated`;
+          }
+          return `
+            <button type="button" class="trace-cell ${cls}" data-idx="${idx}" onclick="inspectTraceCell(${idx})" aria-label="Subconjunto ${idx + 1}, suma ${suma}">
+              <span>#${idx + 1}</span>
+              <span>$${suma}</span>
+            </button>
+          `;
+        }).join(``);
+      }
+
+      const targetInspect = res.found ? res.matchIndex : TOTAL_SUBCONJUNTOS - 1;
+      inspectTraceCell(targetInspect);
+      renderLandscapeChart(res.found ? res.matchIndex : -1);
+    }
+
+    // Batch consultarSaldos runner
+    function runBatchConsult() {
+      const inputEl = document.getElementById(`batch-saldos`);
+      const outEl = document.getElementById(`batch-results`);
+      if (!inputEl || !outEl) return;
+
+      const tokens = inputEl.value.split(`,`).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+      if (tokens.length === 0) {
+        outEl.innerHTML = `<div class="sim-error-msg">Ingresa al menos un saldo numérico separado por comas.</div>`;
+        return;
+      }
+
+      const saldos = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const v = Number(tokens[i]);
+        if (!Number.isInteger(v) || v < 0) {
+          outEl.innerHTML = `<div class="sim-error-msg">Valor inválido: "${tokens[i]}". Usa solo enteros no negativos separados por comas.</div>`;
+          return;
+        }
+        saldos.push(v);
+      }
+
+      const rowsHtml = saldos.map(function (saldo) {
+        const r = ejecutarPagoExacto(saldo);
+        const hsVal = r.found ? `Just ${formatearNombresCortos(r.subset)}` : `Nothing`;
+        return `
+          <tr>
+            <td class="num">${formatoMoneda(saldo)}</td>
+            <td><code class="inline">${hsVal}</code></td>
+            <td class="num">${r.evalCount} / 64</td>
+            <td><button type="button" class="btn-chip" onclick="runPreset(${saldo})">Ver traza</button></td>
+          </tr>
+        `;
+      }).join(``);
+
+      outEl.innerHTML = `
+        <table class="figure-table">
+          <thead>
+            <tr>
+              <th class="num">Saldo</th>
+              <th>Resultado en <code class="inline">consultarSaldos</code></th>
+              <th class="num">Evaluados</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    // Inicialización al cargar
+    document.addEventListener(`DOMContentLoaded`, function () {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      setRecursionStep(2);
+      renderPerfChart();
+      showPerfPointInfo(4);
+      runPreset(1050);
+      runBatchConsult();
+    });
+  </script>
+</body>
+</html>
